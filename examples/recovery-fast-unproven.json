@@ -1,0 +1,35 @@
+{
+  "schema": "haq-pilot-v1",
+  "root": "change",
+  "records": [
+    {
+      "id": "change",
+      "kind": "recovery_change",
+      "data": {
+        "service": "fictional-inventory",
+        "candidate": "inventory-v42",
+        "rollbackTarget": "inventory-v41",
+        "changeType": "data-incompatible",
+        "objectiveSeconds": 60,
+        "businessJourney": "Confirm a stocked pickup item",
+        "rehearsalRefs": [
+          "rehearsal-a"
+        ],
+        "recoveryTarget": "snapshot-before-v42"
+      }
+    },
+    {
+      "id": "rehearsal-a",
+      "kind": "recovery_rehearsal",
+      "data": {
+        "service": "fictional-inventory",
+        "candidate": "inventory-v42",
+        "target": "snapshot-before-v42",
+        "mode": "restore",
+        "outcome": "passed",
+        "measuredSeconds": 24,
+        "verificationRef": "journey-a"
+      }
+    }
+  ]
+}

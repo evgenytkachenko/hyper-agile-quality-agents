@@ -1,0 +1,95 @@
+{
+  "schema": "haq-pilot-v1",
+  "root": "change",
+  "records": [
+    {
+      "id": "change",
+      "kind": "ci-change",
+      "data": {
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "checks": [
+          {
+            "workflow": "release-validation",
+            "name": "checkout-intent"
+          },
+          {
+            "workflow": "release-validation",
+            "name": "resume-checkout"
+          },
+          {
+            "workflow": "release-validation",
+            "name": "returns-smoke"
+          }
+        ],
+        "runRefs": [
+          "previous-release",
+          "candidate-run"
+        ]
+      }
+    },
+    {
+      "id": "previous-release",
+      "kind": "ci-run",
+      "data": {
+        "revision": "checkout-r27",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "conclusion": "success",
+        "resultRefs": [
+          "old-resume-pass"
+        ]
+      }
+    },
+    {
+      "id": "old-resume-pass",
+      "kind": "ci-result",
+      "data": {
+        "runId": "previous-release",
+        "revision": "checkout-r27",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "resume-checkout",
+        "outcome": "pass"
+      }
+    },
+    {
+      "id": "candidate-run",
+      "kind": "ci-run",
+      "data": {
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "conclusion": "success",
+        "resultRefs": [
+          "intent-pass",
+          "resume-skipped"
+        ]
+      }
+    },
+    {
+      "id": "intent-pass",
+      "kind": "ci-result",
+      "data": {
+        "runId": "candidate-run",
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "checkout-intent",
+        "outcome": "pass"
+      }
+    },
+    {
+      "id": "resume-skipped",
+      "kind": "ci-result",
+      "data": {
+        "runId": "candidate-run",
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "resume-checkout",
+        "outcome": "skipped"
+      }
+    }
+  ]
+}

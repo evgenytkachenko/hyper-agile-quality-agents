@@ -1,0 +1,46 @@
+{
+  "schema": "haq-pilot-v1",
+  "root": "change",
+  "records": [
+    {
+      "id": "change",
+      "kind": "recovery_change",
+      "data": {
+        "service": "fictional-inventory",
+        "candidate": "inventory-v42",
+        "rollbackTarget": "inventory-v41",
+        "changeType": "code-only",
+        "objectiveSeconds": 60,
+        "businessJourney": "Confirm a stocked pickup item",
+        "rehearsalRefs": [
+          "rehearsal-a"
+        ]
+      }
+    },
+    {
+      "id": "rehearsal-a",
+      "kind": "recovery_rehearsal",
+      "data": {
+        "service": "fictional-inventory",
+        "candidate": "inventory-v42",
+        "target": "inventory-v41",
+        "mode": "rollback",
+        "outcome": "passed",
+        "measuredSeconds": 84,
+        "verificationRef": "journey-a"
+      }
+    },
+    {
+      "id": "journey-a",
+      "kind": "recovery_verification",
+      "data": {
+        "service": "fictional-inventory",
+        "candidate": "inventory-v42",
+        "target": "inventory-v41",
+        "rehearsal": "rehearsal-a",
+        "journey": "Confirm a stocked pickup item",
+        "result": "passed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "haq-pilot-v1",
+  "root": "change",
+  "records": [
+    {
+      "id": "change",
+      "kind": "ci-change",
+      "data": {
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "checks": [
+          {
+            "workflow": "release-validation",
+            "name": "receipt-total"
+          },
+          {
+            "workflow": "release-validation",
+            "name": "resume-checkout"
+          }
+        ],
+        "runRefs": [
+          "green-summary",
+          "retry-run"
+        ]
+      }
+    },
+    {
+      "id": "green-summary",
+      "kind": "ci-run",
+      "data": {
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "conclusion": "success",
+        "resultRefs": [
+          "receipt-pass",
+          "resume-failed"
+        ]
+      }
+    },
+    {
+      "id": "receipt-pass",
+      "kind": "ci-result",
+      "data": {
+        "runId": "green-summary",
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "receipt-total",
+        "outcome": "pass"
+      }
+    },
+    {
+      "id": "resume-failed",
+      "kind": "ci-result",
+      "data": {
+        "runId": "green-summary",
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "resume-checkout",
+        "outcome": "fail"
+      }
+    },
+    {
+      "id": "retry-run",
+      "kind": "ci-run",
+      "data": {
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "conclusion": "success",
+        "resultRefs": [
+          "resume-passed"
+        ]
+      }
+    },
+    {
+      "id": "resume-passed",
+      "kind": "ci-result",
+      "data": {
+        "runId": "retry-run",
+        "revision": "checkout-r28",
+        "scope": "north-market/checkout",
+        "workflow": "release-validation",
+        "check": "resume-checkout",
+        "outcome": "pass"
+      }
+    }
+  ]
+}
