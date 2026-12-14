@@ -5,10 +5,16 @@ import {agent as ci} from "./ci.mjs";
 import {agent as recovery} from "./recovery.mjs";
 import {inventory,renewal,retailPacket,runs} from "./retail.mjs";
 import {caseAgents,casePacket,variants} from "./incidents.mjs";
+import {refundAgents,refundPacket,refundSamples} from "./refund.mjs";
 import {evaluate,render} from "./runtime.mjs";
 
-const roster=new Map([ci,recovery,inventory,renewal,...caseAgents].map(agent=>[agent.id,agent]));
-const usage="node run.mjs <ci|recovery|inventory|renewal|activation|refresh|backlog> <local-packet.json | --sample mismatch|partial|fixed|control> [--json] [--max-reads N]";
+const roster=new Map([ci,recovery,inventory,renewal,...caseAgents,...refundAgents].map(agent=>[agent.id,agent]));
+const usage=[
+  "node run.mjs <"+[...roster.keys()].join("|")+"> <local-packet.json | --sample NAME> [--json] [--max-reads N]",
+  "approval and receipt samples: "+refundSamples.join(", "),
+  "inventory, renewal, activation, refresh and backlog samples: mismatch, partial, fixed, control",
+  "ci and recovery use local packet files."
+].join("\n");
 async function main(args) {
   if(args.length===1 && args[0]==="--help"){console.log(usage);return;}
   const [name,file,...options]=args;
@@ -16,7 +22,8 @@ async function main(args) {
   let sample;
   if(file==="--sample"){
     sample=options.shift();
-    if(caseAgents.some(a=>a.id===name) && variants.includes(sample)) sample=casePacket(name,sample);
+    if(refundAgents.some(a=>a.id===name) && refundSamples.includes(sample)) sample=refundPacket(sample);
+    else if(caseAgents.some(a=>a.id===name) && variants.includes(sample)) sample=casePacket(name,sample);
     else if(["inventory","renewal"].includes(name)&&runs.includes(sample)) sample=retailPacket(name,sample);
     else throw new Error(usage);
   }
