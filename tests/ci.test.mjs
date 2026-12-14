@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
+import {evaluate} from "../runtime.mjs";
 import {agent} from "../ci.mjs";
 
 const packet = (slug) => JSON.parse(readFileSync(new URL(`../examples/ci-${slug}.json`,import.meta.url),"utf8"));
@@ -112,4 +113,14 @@ test("a completely verified current packet is not made incomplete by an old or u
   assert.equal(result.findings.length,2);
   assert.ok(result.findings.every(f=>f.status==="verified"));
   assert.ok(!reads.includes("old-resume-pass"));
+});
+
+test("missing target stays actionable through the full runtime",()=>{
+  const p=packet("clean");
+  p.records.shift();
+  const report=evaluate(JSON.stringify(p),agent);
+  assert.equal(report.disposition,"incomplete");
+  assert.equal(report.findings[0].title,"Target change missing");
+  assert.deepEqual(report.findings[0].refs,[]);
+  assert.equal(report.reads,1);
 });

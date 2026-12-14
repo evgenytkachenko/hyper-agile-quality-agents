@@ -19,7 +19,11 @@ function requireText(data, fields, label) {
 function run(session) {
   const { root } = session;
   const change = session.read(root, "ci-change");
-  if (change === null) return {summary:"The target change record was not supplied.",findings:[]};
+  if (change === null) return {
+    summary:"The target change record was not supplied.",
+    findings:[{status:"gap",title:"Target change missing",
+      detail:"Supply the change record with the revision, scope and required checks before evaluating the CI runs.",refs:[]}]
+  };
   requireText(change, ["revision", "scope"], root);
   if (!Array.isArray(change.checks) || !change.checks.length) throw new Error("At least one required CI check is needed.");
   const required = new Map();
