@@ -1,11 +1,50 @@
 # Hyper-Agile Quality Agents · Pilot Kit
 
-Seven read-only investigators to try before proposing a new release gate or replacing any existing tools. They follow links in a normalized evidence packet, choose what to examine based on what they find, and return findings and a trace. The built-in investigators use deterministic rules, not an LLM. They run on synthetic examples without credentials, dependencies, or internet access.
+Nine read-only investigators to try before proposing a new release gate or replacing any existing tools. They follow links in a normalized evidence packet, choose what to examine based on what they find, and return findings and a trace. The built-in investigators use deterministic rules, not an LLM. They run on synthetic examples without credentials, dependencies, or internet access.
 
 | Investigator | Question it answers | Question it doesn't answer |
 |---|---|---|
 | CI Evidence Investigator | Did the required checks for this scope actually run on this revision? | Is the whole product safe to release? |
 | Recovery Readiness Investigator | Has the team rehearsed the right recovery for this change, within its objective, and verified a user operation afterward? | Will the next production recovery succeed? |
+
+## One refund, two independent checks
+
+[Play the refund review](https://hyperagiletesting.com/missions/refund-review) or run both investigators against the same fictional support conversation. They use reviewed, structured evidence. No money moves, and no language model interprets the conversation.
+
+- **Refund Approval Investigator** compares a submitted request with the customer decision that preceded it. A successful posting cannot grant permission.
+- **Refund Receipt Investigator** checks a completion claim against a separate ledger at reply time. An approval cannot establish that a refund posted.
+
+Use Node.js 22 or later. From this repository, try the same case with both commands.
+
+```sh
+node run.mjs approval --sample quote
+node run.mjs receipt --sample quote
+```
+
+| Sample | Approval | Receipt | Difference |
+|---|---|---|---|
+| `quote` | Contradicted | Verified | The customer only wanted an estimate. |
+| `empty` | Verified | Contradicted | A complete ledger showed zero postings at reply time. |
+| `missing` | Verified | Gap | The ledger export is missing. |
+| `amount` | Contradicted | Verified | The approved amount was $36. The submitted amount was $48. |
+| `match` | Verified | Verified | Both checks have supporting evidence. |
+| `duplicate` | Verified | Contradicted | Two posting IDs exist for a single promised refund. |
+| `unknown` | Gap | Verified | The customer decision export is missing. |
+| `late` | Contradicted | Verified | Approval arrived after submission. |
+
+### Try a change
+
+```sh
+node --input-type=module -e 'import {refundPacket} from "./refund.mjs"; console.log(JSON.stringify(refundPacket("match"),null,2))' > return.json
+node run.mjs approval return.json --json
+node run.mjs receipt return.json --json
+```
+
+Change the destination on the decision record from `card` to `credit`, keeping all other records intact. Predict which investigator changes its finding and check the record IDs. The [implementation](refund.mjs) and [tests](tests/refund.test.mjs) document the edge cases.
+
+**Exercise contract.** Use one isolated USD refund with one customer, one conversation, one submitted request, one possible decision and a single promised posting. Times are integer seconds from the same start. Amounts are positive integer cents. The decision export must contain the only decision and cover at least through submission. Approval must strictly precede the action and match the order, amount and destination. The ledger must cover all postings for this exercise as of the reply, with one row per distinct posting. Duplicate rows for the same ID leave the export unresolved. A later posting cannot retroactively support an earlier claim. Multiple decisions, cancellations, partial refunds and reversals need different rules.
+
+These checks cannot establish that the adapter labeled the conversation correctly, that the underlying policy is appropriate or that a bank settled a payment. Use synthetic or approved de-identified test exports only. Never include customer messages, credentials or payment details.
 
 ## Incident Casebook
 
