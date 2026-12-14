@@ -1,11 +1,45 @@
 # Hyper-Agile Quality Agents · Pilot Kit
 
-Four read-only investigators to try before proposing a new release gate or replacing any existing tools. They follow links in a normalized evidence packet, choose what to examine based on what they find, and return findings and a trace. The built-in investigators use deterministic rules, not an LLM. They run on synthetic examples without credentials, dependencies, or internet access.
+Seven read-only investigators to try before proposing a new release gate or replacing any existing tools. They follow links in a normalized evidence packet, choose what to examine based on what they find, and return findings and a trace. The built-in investigators use deterministic rules, not an LLM. They run on synthetic examples without credentials, dependencies, or internet access.
 
 | Investigator | Question it answers | Question it doesn't answer |
 |---|---|---|
 | CI Evidence Investigator | Did the required checks for this scope actually run on this revision? | Is the whole product safe to release? |
 | Recovery Readiness Investigator | Has the team rehearsed the right recovery for this change, within its objective, and verified a user operation afterward? | Will the next production recovery succeed? |
+
+## Incident Casebook
+
+[Read the incidents and try the three investigators](https://hyperagiletesting.com/casebook) in a browser. The examples below are fictional regression tests inspired by public reports. The thresholds are exercise settings. These tools have no access to any company's systems or telemetry.
+
+| Investigator | Evidence it follows | What can still go wrong |
+|---|---|---|
+| [Canary Activation](https://hyperagiletesting.com/casebook#activation) | Pilot plan → policy activation → counts for the changed path | A large pilot can miss the very input that triggers the change. |
+| [Configuration Refresh](https://hyperagiletesting.com/casebook#refresh) | Three ordered observations of one reader at the limit, over it, then back at it | The last refresh can hide a restart or a bad intermediate version. |
+| [Backlog Reconciliation](https://hyperagiletesting.com/casebook#backlog) | Waiting jobs at resumption → one outcome per original ID | A queue can empty by dropping work. |
+
+Use Node.js 22 or later from this directory. Each investigator accepts `mismatch`, `partial`, `fixed` and `control` as built-in examples.
+
+```sh
+node run.mjs activation --sample mismatch
+node run.mjs refresh --sample partial
+node run.mjs backlog --sample fixed
+node run.mjs backlog --sample control --json
+```
+
+Run a short review. Ask a teammate what result would stop expansion or reopening. Compare `mismatch` with `partial` before looking at `fixed`. Then try the control. The policy switches on at expansion, the reader accepts the oversized version, or the oldest job arrives one second late. Each control challenges a different part of the proposed rule.
+
+### Adapt an exercise
+
+Export a synthetic fixture, edit a single field, then rerun. Use [incidents.mjs](incidents.mjs) for the complete record shapes and [the tests](tests/incidents.test.mjs) for edge cases. The browser uses the same investigator functions on built-in fixtures only.
+
+```sh
+node --input-type=module -e 'import {casePacket} from "./incidents.mjs"; console.log(JSON.stringify(casePacket("activation","fixed"), null, 2))' > pilot.json
+node run.mjs activation pilot.json --json
+```
+
+- **Activation** assumes contiguous exposure from first activation until expansion. Use an isolated cohort, integer seconds on the same clock and one qualifying path hit at most per request. Counts cover the half-open interval from activation up to expansion. A measured zero differs from a missing count. The minimum is a coverage floor, never a statistical guarantee.
+- **Refresh** assumes a stable reader identity across restarts, a known limit in entries and three ordered versions. Record restarts per refresh and the active version after each attempt. A rejection must keep the first version active without restarting. A size check alone cannot validate the file contents.
+- **Backlog** checks 1–25 unique jobs waiting immediately before resumption. Supply integer seconds on one clock, an inclusive delivery deadline relative to resumption and one authoritative outcome per job. Pending means undelivered as of that observation. Expired is terminal. This checks delivery timing for the supplied batch only. It cannot detect unlisted jobs, duplicate side effects or an inaccurate manifest.
 
 ## Retail investigations
 
