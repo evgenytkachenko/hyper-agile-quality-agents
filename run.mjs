@@ -4,10 +4,11 @@ import {constants} from "node:fs";
 import {agent as ci} from "./ci.mjs";
 import {agent as recovery} from "./recovery.mjs";
 import {inventory,renewal,retailPacket,runs} from "./retail.mjs";
+import {caseAgents,casePacket,variants} from "./incidents.mjs";
 import {evaluate,render} from "./runtime.mjs";
 
-const roster=new Map([[ci.id,ci],[recovery.id,recovery],[inventory.id,inventory],[renewal.id,renewal]]);
-const usage="node run.mjs <ci|recovery|inventory|renewal> <local-packet.json | --sample mismatch|partial|fixed|control> [--json] [--max-reads N]";
+const roster=new Map([ci,recovery,inventory,renewal,...caseAgents].map(agent=>[agent.id,agent]));
+const usage="node run.mjs <ci|recovery|inventory|renewal|activation|refresh|backlog> <local-packet.json | --sample mismatch|partial|fixed|control> [--json] [--max-reads N]";
 async function main(args) {
   if(args.length===1 && args[0]==="--help"){console.log(usage);return;}
   const [name,file,...options]=args;
@@ -15,7 +16,9 @@ async function main(args) {
   let sample;
   if(file==="--sample"){
     sample=options.shift();
-    if(!["inventory","renewal"].includes(name)||!runs.includes(sample)) throw new Error(usage);
+    if(caseAgents.some(a=>a.id===name) && variants.includes(sample)) sample=casePacket(name,sample);
+    else if(["inventory","renewal"].includes(name)&&runs.includes(sample)) sample=retailPacket(name,sample);
+    else throw new Error(usage);
   }
   let json=false,maxReads=40;
   const flags=new Set();
@@ -27,7 +30,7 @@ async function main(args) {
     else if(flag==="--max-reads" && /^\d{1,3}$/.test(options[0]??""))maxReads=Number(options.shift());
     else throw new Error(usage);
   }
-  const raw=sample?JSON.stringify(retailPacket(name,sample)):await readPacket(file);
+  const raw=sample?JSON.stringify(sample):await readPacket(file);
   const result=evaluate(raw,roster.get(name),{maxReads});
   console.log(json ? JSON.stringify(result,null,2) : render(result));
 }
