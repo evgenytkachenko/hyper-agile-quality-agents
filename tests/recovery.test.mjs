@@ -114,3 +114,16 @@ test("missing objective does not make a positive duration pass",()=>{
   assert.equal(verdict(r,"Recovery time objective unspecified"),"gap");
   assert.ok(r.findings.every(f=>!/within its time objective/.test(f.title)));
 });
+
+for (const [title,completed,checked,expected] of [
+  ["check before completion",200,199,"gap"],
+  ["incomplete time pair",200,undefined,"gap"],
+  ["ambiguous time value","100",200,"gap"],
+  ["check after completion",200,201,"verified"]
+]) test("recovery ordering · "+title,()=>{
+  const pack=example("ready");
+  record(pack,"rehearsal-a").completedAtMs=completed;
+  if (checked !== undefined) record(pack,"journey-a").checkedAtMs=checked;
+  const r=investigate(pack);
+  assert.equal(verdict(r,expected==="gap"?"Verification timing unproven":"Business check passed in this rehearsal"),expected);
+});
