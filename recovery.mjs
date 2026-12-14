@@ -115,10 +115,19 @@ export const agent = Object.freeze({
         add("gap","Business check does not match the rehearsal","The recorded check is for another rehearsal, artifact pair, service, or business journey.",vRefs);
         continue;
       }
+      // Legacy packets assert ordering through their links. When timestamps
+      // are supplied, reject an incomplete pair or a check before recovery.
+      const timed = Object.hasOwn(r,"completedAtMs") || Object.hasOwn(v,"checkedAtMs");
+      const validTime = t => Number.isSafeInteger(t) && t >= 0;
+      if (timed && (!validTime(r.completedAtMs) || !validTime(v.checkedAtMs) ||
+          v.checkedAtMs < r.completedAtMs)) {
+        add("gap","Verification timing unproven","Supply comparable completion and check times in milliseconds. An earlier check cannot establish recovery.",vRefs);
+        continue;
+      }
       if (v.result==="failed") {
         add("contradicted","Business check failed",`The matching post-recovery verification reported that "${root.businessJourney}" did not work.`,vRefs);
       } else if (v.result==="passed") {
-        add("verified","Business check passed in this rehearsal",`The matching post-recovery verification reported that "${root.businessJourney}" worked. This finding is limited to that check and rehearsal.`,vRefs);
+        add("verified","Business check passed in this rehearsal",`The matching post-recovery verification reported that "${root.businessJourney}" worked. This finding is limited to that check and rehearsal.`+(timed?"":" Timing relies on the supplied rehearsal link."),vRefs);
       } else {
         add("gap","Business check outcome unknown","The matching verification does not record a valid pass/fail outcome.",vRefs);
       }
